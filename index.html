@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Messenger mockup — deleted messages reveal</title>
+<style>
+  :root{
+    --bg:#e6efe9;
+    --chat-bg:#f2f3f5;
+    --incoming:#ffffff;
+    --deleted-text:#8a8f94;
+    --outgoing:#dcf8c6; /* light-green outgoing like messenger */
+    --bubble-radius:18px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{
+    background: #f0f0f0;
+    display:flex;
+    min-height:100vh;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+
+  /* phone frame */
+  .phone{
+    width: 360px;
+    height: 780px;
+    border-radius: 30px;
+    box-shadow: 0 20px 50px rgba(10,10,15,0.25);
+    overflow:hidden;
+    background: linear-gradient(180deg,#0f6b2e 0%, #128c3a 100%); /* header gradient visible at top */
+    position:relative;
+  }
+
+  /* screen inside phone */
+  .screen{
+    position:absolute;
+    inset: 24px;
+    border-radius: 16px;
+    background: white;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  /* top bar */
+  .topbar{
+    height:64px;
+    display:flex;
+    align-items:center;
+    padding:0 12px;
+    gap:10px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.03), rgba(255,255,255,0.02));
+  }
+  .icon-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;}
+  .back {transform: rotate(180deg);}
+  .avatar{
+    width:40px;height:40px;border-radius:50%;overflow:hidden;flex:0 0 40px;border:1px solid rgba(0,0,0,0.06);
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .contact{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:2px;
+  }
+  .contact .name{font-weight:600;font-size:15px;letter-spacing:0.1px}
+  .contact .status{font-size:12px;color:var(--deleted-text)}
+
+  .top-actions{display:flex;gap:8px;align-items:center}
+
+  /* chat area */
+  .chat-area{
+    flex:1;
+    padding:18px 12px;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="360" height="600"><rect fill="%23f2f3f5" width="100%" height="100%"/></svg>');
+    overflow:auto;
+  }
+
+  .message{
+    max-width:76%;
+    padding:10px 12px;
+    border-radius: var(--bubble-radius);
+    margin-bottom:10px;
+    position:relative;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.03);
+  }
+
+  /* incoming */
+  .incoming{background: #fff; align-self:flex-start; color:#111;}
+  .incoming.time{font-size:11px;color:var(--deleted-text);margin-top:4px;}
+
+  /* deleted messages */
+  .deleted{
+    background: #fafafa;
+    color: var(--deleted-text);
+    font-style:italic;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    cursor:pointer;
+  }
+  .hint{
+    font-size:11px;
+    color:#b6b6b6;
+    margin-left:auto;
+    padding-left:6px;
+  }
+  .timestamp{
+    font-size:11px;color:var(--deleted-text);position:absolute;right:10px;bottom:-16px;
+  }
+
+  /* outgoing */
+  .outgoing{
+    background: var(--outgoing);
+    align-self:flex-end;
+    text-align:right;
+    color:#111;
+  }
+  .outgoing .meta{font-size:11px;color:var(--deleted-text);margin-top:4px}
+
+  /* input bar */
+  .input-bar{
+    height:68px;
+    padding:12px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    border-top:1px solid rgba(0,0,0,0.04);
+    background: #fff;
+  }
+  .input{
+    flex:1;
+    background: #f6f6f6;
+    border-radius:999px;
+    padding:10px 14px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    box-shadow: inset 0 1px 0 rgba(0,0,0,0.02);
+  }
+  .input .placeholder{color:#8b8f93;font-size:14px}
+
+  /* popup reveal */
+  .popover{
+    position:absolute;
+    z-index:30;
+    min-width:220px;
+    padding:10px 12px;
+    border-radius:12px;
+    background:#fff;
+    box-shadow: 0 8px 30px rgba(5,10,20,0.15);
+    font-size:14px;
+    color:#111;
+    transform-origin:top left;
+    animation:pop .12s ease-out;
+  }
+  @keyframes pop { from { transform: scale(.96); opacity:0 } to { transform: scale(1); opacity:1 } }
+
+  /* small arrow */
+  .popover::after{
+    content:'';
+    position:absolute;
+    top:-8px;
+    left:18px;
+    width:14px;height:14px;
+    background: #fff;
+    transform: rotate(45deg);
+    box-shadow: -2px -2px 2px rgba(0,0,0,0.02);
+  }
+
+  /* small helper styles */
+  .time-stamp{font-size:11px;color:var(--deleted-text);margin-left:6px}
+  .eye{font-size:12px;opacity:.7}
+
+  /* responsive */
+  @media (max-width:420px){
+    .phone{transform:scale(.92)}
+  }
+</style>
+</head>
+<body>
+
+<div class="phone" role="application" aria-label="messenger mockup">
+  <div class="screen" id="screen">
+    <div class="topbar">
+      <div class="icon-btn back" title="Back">◀</div>
+      <div class="avatar" id="avatar">
+        <!-- REPLACE AVATAR_URL with your photo (absolute URL or local path) -->
+        <img src="AVATAR_URL" alt="avatar">
+      </div>
+      <div class="contact">
+        <div class="name">my love 😘</div>
+        <div class="status">online</div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" title="Video">📹</div>
+        <div class="icon-btn" title="Call">📞</div>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chatArea" aria-live="polite">
+      <!-- Deleted messages (clickable) -->
+      <div class="message incoming deleted" data-index="0" tabindex="0" role="button" aria-pressed="false">
+        <div>This message was deleted</div>
+        <div class="hint">tap to reveal ▾</div>
+        <div class="timestamp">10:12</div>
+      </div>
+
+      <div class="message incoming deleted" data-index="1" tabindex="0" role="button" aria-pressed="false">
+        <div>This message was deleted</div>
+        <div class="hint">tap to reveal ▾</div>
+        <div class="timestamp">10:13</div>
+      </div>
+
+      <div class="message incoming deleted" data-index="2" tabindex="0" role="button" aria-pressed="false">
+        <div>This message was deleted</div>
+        <div class="hint">tap to reveal ▾</div>
+        <div class="timestamp">10:14</div>
+      </div>
+
+      <!-- visible incoming -->
+      <div class="message incoming" style="margin-top:6px">
+        <div>we need to talk.</div>
+        <div class="time">10:15</div>
+      </div>
+
+      <!-- spacer -->
+      <div style="height:18px"></div>
+
+      <!-- outgoing -->
+      <div class="message outgoing" style="max-width:36%;">
+        <div style="font-size:22px">💔</div>
+        <div class="meta">10:16 ✓✓</div>
+      </div>
+
+      <div style="height:110px"></div>
+    </div>
+
+    <div class="input-bar" aria-hidden="false">
+      <div class="input" role="textbox" aria-label="Message input">
+        <div class="placeholder">Message</div>
+      </div>
+      <div class="icon-btn" title="Attach">📎</div>
+      <div class="icon-btn" title="Mic">🎤</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // mapping of original texts (one-to-one)
+  const originals = [
+    "I have long wanted to say",
+    "I don't love you anymore.",
+    "Let's break up."
+  ];
+
+  const chatArea = document.getElementById('chatArea');
+  let currentPopover = null;
+
+  function closePopover() {
+    if (currentPopover) {
+      currentPopover.remove();
+      currentPopover = null;
+      // reset aria-pressed
+      document.querySelectorAll('.deleted[aria-pressed="true"]').forEach(el=>{
+        el.setAttribute('aria-pressed','false');
+      });
+    }
+  }
+
+  // create popover element
+  function makePopover(text, targetRect) {
+    const p = document.createElement('div');
+    p.className = 'popover';
+    p.innerText = text;
+    // basic placement: to the right of message, but keep inside screen
+    const screenRect = document.getElementById('screen').getBoundingClientRect();
+    const width = 240;
+    // compute top/left relative to screen
+    let top = targetRect.top - screenRect.top - 8;
+    if (top < 10) top = 10;
+    let left = targetRect.left - screenRect.left + 12;
+    if (left + width > screenRect.width - 12) left = screenRect.width - width - 12;
+    p.style.top = top + 'px';
+    p.style.left = left + 'px';
+    p.style.minWidth = width + 'px';
+    return p;
+  }
+
+  // click / keyboard handlers
+  chatArea.addEventListener('click', (e)=>{
+    const del = e.target.closest('.deleted');
+    if (del) {
+      const idx = Number(del.getAttribute('data-index'));
+      // toggle: if already open for same, close
+      const alreadyOpen = del.getAttribute('aria-pressed') === 'true';
+      closePopover();
+      if (!alreadyOpen) {
+        del.setAttribute('aria-pressed','true');
+        const rect = del.getBoundingClientRect();
+        const pop = makePopover(originals[idx], rect);
+        document.getElementById('screen').appendChild(pop);
+        currentPopover = pop;
+      }
+      e.stopPropagation();
+    } else {
+      closePopover();
+    }
+  });
+
+  // allow Enter/Space to open when focused (accessibility)
+  chatArea.addEventListener('keydown', (e)=>{
+    if (e.key === 'Enter' || e.key === ' ') {
+      const el = document.activeElement;
+      if (el && el.classList.contains('deleted')) {
+        el.click();
+        e.preventDefault();
+      }
+    } else if (e.key === 'Escape') {
+      closePopover();
+    }
+  });
+
+  // close on outside click
+  document.addEventListener('click', (e)=>{
+    if (!e.target.closest('.deleted') && !e.target.closest('.popover')) {
+      closePopover();
+    }
+  });
+
+  // auto-scroll to bottom-ish
+  setTimeout(()=> {
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }, 120);
+</script>
+
+</body>
+</html>
